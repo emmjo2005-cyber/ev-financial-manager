@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>My Money</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0f172a;color:#fff;padding:14px;padding-bottom:28px}
+h1{font-size:22px;margin:5px 0 2px}
+p.sub{color:#94a3b8;font-size:13px;margin:0 0 14px}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.card{background:#1e293b;border-radius:14px;padding:12px 6px;text-align:center;min-width:0}
+.card small{color:#94a3b8;display:block;font-size:10px}
+.card b{font-size:clamp(12px,3.5vw,17px);overflow-wrap:anywhere}
+.green{color:#22c55e}.red{color:#ef4444}.blue{color:#38bdf8}
+.box{background:#1e293b;border-radius:16px;padding:14px;margin-top:14px}
+label{font-size:12px;color:#94a3b8;display:block;margin-top:10px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;margin-top:4px;font-size:15px;min-width:0}
+.row{display:flex;gap:10px}.row>*{flex:1;width:50%}
+button{width:100%;padding:13px;border:none;border-radius:12px;font-weight:bold;font-size:15px;cursor:pointer;margin-top:12px}
+.btn-inc{background:#22c55e;color:#000}.btn-clear{background:#334155;color:#fff}
+.tabs{display:flex;gap:8px;margin-top:14px}
+.tab{flex:1;padding:10px;border-radius:10px;background:#1e293b;text-align:center;font-size:13px;cursor:pointer}
+.tab.active{background:#fff;color:#000;font-weight:bold}
+.item{background:#0f172a;border-radius:12px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;overflow-wrap:anywhere}
+.item small{color:#94a3b8;display:block}
+.badge{font-size:11px;padding:4px 8px;border-radius:20px}
+.badge.inc{background:#14532d;color:#22c55e}.badge.exp{background:#450a0a;color:#ef4444}
+.del{width:auto;margin:0;padding:2px 7px;background:none;color:#ef4444;font-size:20px}
+.progress{height:10px;background:#334155;border-radius:20px;overflow:hidden;margin-top:8px}
+.progress div{height:100%;background:#22c55e;width:0%}
+.footer{text-align:center;color:#64748b;font-size:11px;margin-top:20px}
+@media(max-width:360px){.cards{gap:5px}.card{padding:10px 4px}.row{gap:6px}}
+</style>
+</head>
+<body>
+<h1>💰 My Money</h1>
+<p class="sub">Personal Finance • Daily Use • Business Profit &amp; Loss</p>
+<div class="cards">
+  <div class="card"><small>Total Income</small><b class="green" id="tIncome">0 SSP</b></div>
+  <div class="card"><small>Total Outcome</small><b class="red" id="tExpense">0 SSP</b></div>
+  <div class="card"><small>Balance / Profit</small><b class="blue" id="tBalance">0 SSP</b></div>
+</div>
+<div class="box">
+  <b id="resultText">🟢 You are in Profit</b>
+  <div class="progress"><div id="bar"></div></div>
+  <small id="saveTip" style="color:#94a3b8">Add transactions below to see your result.</small>
+</div>
+<div class="tabs">
+  <div class="tab active" onclick="setType('Personal',this)">Personal</div>
+  <div class="tab" onclick="setType('Business',this)">Business</div>
+</div>
+<div class="box">
+  <b>Add a transaction</b>
+  <label>Transaction Type</label>
+  <div class="row">
+    <select id="kind"><option value="income">Income +</option><option value="expense">Outcome / Expense -</option></select>
+    <select id="category">
+      <option>Sales</option><option>Salary / Job</option><option>Side Hustle</option>
+      <option>Food</option><option>Transport / Boda</option><option>Airtime / Data</option>
+      <option>Rent</option><option>Stock / Goods</option><option>Family / Home</option><option>Other</option>
+    </select>
+  </div>
+  <label>Description</label>
+  <input id="desc" maxlength="100" placeholder="e.g. Sold 10 bags, Lunch, Boda to market">
+  <label>Amount (SSP)</label>
+  <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="e.g. 50000">
+  <label>Date</label>
+  <input id="date" type="date">
+  <button class="btn-inc" onclick="addTx()">+ Add Transaction</button>
+</div>
+<div class="box">
+  <b>📋 All Transactions</b>
+  <label>Filter</label>
+  <select id="filter" onchange="render()"><option value="All">Show All</option><option value="Personal">Personal Only</option><option value="Business">Business Only</option><option value="Today">Today Only</option></select>
+  <div id="list"></div>
+  <button class="btn-clear" onclick="clearAll()">Clear All Data</button>
+</div>
+<div class="box">
+  <b>📊 Business &amp; Personal Summary</b>
+  <p style="font-size:13px;color:#94a3b8;line-height:1.7" id="plText"></p>
+</div>
+<div class="footer">My Money • Works offline • Your records stay on this phone</div>
+<script>
+let txs = [];
+try { txs = JSON.parse(localStorage.getItem('myMoney') || '[]'); if (!Array.isArray(txs)) txs=[]; } catch(e) { txs=[]; }
+let currentType = 'Personal';
+document.getElementById('date').valueAsDate = new Date();
+function save(){ localStorage.setItem('myMoney',JSON.stringify(txs)); }
+function setType(t,el){ currentType=t; document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); el.classList.add('active'); }
+function fmt(n){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2})+' SSP'}
+function addTx(){
+  let desc=document.getElementById('desc').value.trim();
+  let amt=Number(document.getElementById('amount').value);
+  let date=document.getElementById('date').value;
+  let kind=document.getElementById('kind').value;
+  let cat=document.getElementById('category').value;
+  if(!desc || !Number.isFinite(amt) || amt<=0 || !date){alert('Please enter a description, a valid amount greater than zero, and a date.');return;}
+  txs.unshift({desc,amt,date,kind,cat,type:currentType,id:Date.now()+Math.random()});
+  save(); document.getElementById('desc').value=''; document.getElementById('amount').value=''; render();
+}
+function delTx(id){
+  if(!confirm('Delete this transaction?'))return;
+  txs=txs.filter(x=>x.id!==id);save();render();
+}
+function clearAll(){
+  if(!confirm('This will permanently clear all transactions on this phone. Continue?'))return;
+  txs=[];localStorage.removeItem('myMoney');render();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function sum(items){return items.reduce((s,x)=>s+Number(x.amt||0),0);}
+function render(){
+  let filter=document.getElementById('filter').value, today=new Date().toLocaleDateString('en-CA');
+  let list=txs;
+  if(filter==='Personal'||filter==='Business')list=list.filter(x=>x.type===filter);
+  if(filter==='Today')list=list.filter(x=>x.date===today);
+  let inc=sum(txs.filter(x=>x.kind==='income')), exp=sum(txs.filter(x=>x.kind==='expense')), bal=inc-exp;
+  document.getElementById('tIncome').textContent=fmt(inc);
+  document.getElementById('tExpense').textContent=fmt(exp);
+  document.getElementById('tBalance').textContent=fmt(bal);
+  document.getElementById('resultText').textContent=bal>=0?'🟢 You are in Profit: '+fmt(bal):'🔴 You are in Loss: '+fmt(Math.abs(bal));
+  document.getElementById('bar').style.width=inc>0?Math.min(100,Math.max(0,(bal/inc)*100+50))+'%':'0%';
+  document.getElementById('saveTip').textContent=bal>=0?'Tip: 20% of your balance = '+fmt(bal*.2):'Tip: Review expenses and plan how to reduce them.';
+  let business=txs.filter(x=>x.type==='Business'), personal=txs.filter(x=>x.type==='Personal');
+  let bInc=sum(business.filter(x=>x.kind==='income')),bExp=sum(business.filter(x=>x.kind==='expense'));
+  let pInc=sum(personal.filter(x=>x.kind==='income')),pExp=sum(personal.filter(x=>x.kind==='expense'));
+  document.getElementById('plText').innerHTML=`Business income: <b class="green">${fmt(bInc)}</b><br>Business expenses: <b class="red">${fmt(bExp)}</b><br>Business profit/loss: <b>${fmt(bInc-bExp)}</b><br><br>Personal income: ${fmt(pInc)}<br>Personal expenses: ${fmt(pExp)}<br>Personal balance: ${fmt(pInc-pExp)}`;
+  document.getElementById('list').innerHTML=list.length===0?'<p style="color:#94a3b8;font-size:13px">No transactions yet.</p>':list.map(x=>`
+    <div class="item"><div><b>${esc(x.desc)}</b><small>${esc(x.date)} • ${esc(x.type)} • ${esc(x.cat)}</small></div>
+    <div style="text-align:right;flex-shrink:0"><b class="${x.kind==='income'?'green':'red'}">${x.kind==='income'?'+':'-'}${fmt(x.amt)}</b><br><span class="badge ${x.kind==='income'?'inc':'exp'}">${x.kind==='income'?'Income':'Expense'}</span> <button class="del" aria-label="Delete transaction" onclick="delTx(${Number(x.id)})">×</button></div></div>`).join('');
+}
+render();
+</script>
+</body></html>

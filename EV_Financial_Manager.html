@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16834a">
+<title>EV Financial Manager</title>
+<style>
+:root{--green:#16834a;--green2:#e9f7ef;--ink:#173328;--muted:#718078;--bg:#f4f8f5;--card:#fff;--line:#e4ece6;--red:#c94b4b;--shadow:0 6px 24px rgba(20,70,42,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(135deg,#11743f,#22a45e);color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-size:18px;font-weight:800;letter-spacing:.2px}.sub{font-size:12px;opacity:.85;margin-top:3px}
+.pill{border:1px solid #ffffff66;border-radius:30px;padding:7px 10px;color:white;background:#ffffff18;font-size:12px}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}
+h2{font-size:17px;margin:20px 2px 10px}.muted{color:var(--muted)}.small{font-size:12px}
+.balance{margin-top:20px}.balance .label{font-size:13px;opacity:.88}.amount{font-size:34px;font-weight:800;letter-spacing:-1px;margin:4px 0 14px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}.metric .k{font-size:12px;color:var(--muted)}.metric .v{font-size:19px;font-weight:750;margin-top:5px}.positive{color:var(--green)}.negative{color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:12px;box-shadow:var(--shadow)}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.action{border:0;background:var(--green2);color:var(--green);border-radius:13px;padding:13px 6px;font-weight:700;font-size:13px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#ffffffef;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{background:none;border:0;color:#728078;font-size:11px;padding:5px 3px;min-width:55px}.tabs button.active{color:var(--green);font-weight:800}.tabs b{display:block;font-size:19px;margin-bottom:2px}
+input,select,textarea{width:100%;border:1px solid #dce7df;border-radius:11px;padding:12px;background:white;font:inherit;color:var(--ink);margin-top:5px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{background:var(--green);color:white;border:0;border-radius:12px;padding:13px 16px;font-weight:750;width:100%;margin-top:16px}
+.secondary{background:white;color:var(--green);border:1px solid #b9ddc6;border-radius:11px;padding:10px 12px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.listitem{padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border-bottom:0}
+.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:var(--green2);color:var(--green)}
+.hidden{display:none!important}.bar{height:9px;background:#e9f0eb;border-radius:20px;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:var(--green);border-radius:20px}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}.danger{color:var(--red)}.foot{font-size:11px;color:var(--muted);line-height:1.5;margin:16px 3px}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div><div class="brand">EV Financial Manager</div><div class="sub">Your money. Your plans. Your future.</div></div><button class="pill" onclick="show('settings')">⚙ Settings</button></div>
+ <div class="balance"><div class="label">Available balance</div><div class="amount" id="balance">SSP 0</div><div class="small">Income minus recorded expenses</div></div>
+</header>
+<main>
+<section id="dashboard">
+ <div class="metrics">
+  <div class="metric"><div class="k">Total income</div><div class="v positive" id="incomeTotal">SSP 0</div></div>
+  <div class="metric"><div class="k">Total expenses</div><div class="v negative" id="expenseTotal">SSP 0</div></div>
+  <div class="metric"><div class="k">Savings recorded</div><div class="v" id="savingTotal">SSP 0</div></div>
+  <div class="metric"><div class="k">Net worth estimate</div><div class="v" id="netWorth">SSP 0</div></div>
+ </div>
+ <h2>Quick actions</h2><div class="actions">
+  <button class="action" onclick="newEntry('income')">＋ Income</button>
+  <button class="action" onclick="newEntry('expense')">－ Expense</button>
+  <button class="action" onclick="newEntry('saving')">♧ Save money</button>
+ </div>
+ <h2>Recent activity</h2><div class="card" id="recent"></div>
+ <div class="card"><div class="row"><b>Emergency fund progress</b><span id="fundPct" class="tag">0%</span></div><div class="bar"><span id="fundBar" style="width:0%"></span></div><div class="small muted" id="fundText" style="margin-top:8px">Set a target in Savings.</div></div>
+</section>
+
+<section id="transactions" class="hidden">
+ <h2>Record a transaction</h2>
+ <div class="card">
+  <label>Transaction type<select id="type"><option value="income">Income</option><option value="expense">Expense / loss</option><option value="saving">Savings deposit</option><option value="asset">Asset purchase / value</option></select></label>
+  <label>Description<input id="desc" placeholder="e.g. Monthly salary, transport, shop sales"></label>
+  <div class="grid2"><div><label>Amount</label><input id="amount" type="number" min="0" step="any" placeholder="0"></div><div><label>Date</label><input id="date" type="date"></div></div>
+  <label>Category<select id="category"><option>Salary</option><option>Daily income</option><option>Bonus</option><option>Business income</option><option>Food</option><option>Transport</option><option>Rent</option><option>Family</option><option>Utilities</option><option>Business expense</option><option>Emergency fund</option><option>Long-term savings</option><option>Other</option></select></label>
+  <button class="primary" onclick="addTransaction()">Save transaction</button>
+ </div>
+ <h2>All transactions</h2><div class="card" id="allTransactions"></div>
+</section>
+
+<section id="savings" class="hidden">
+ <h2>Savings planner</h2>
+ <div class="card">
+  <label>Emergency fund target</label><input id="target" type="number" min="0" placeholder="e.g. 300000">
+  <label>Monthly savings goal</label><input id="monthlyGoal" type="number" min="0" placeholder="e.g. 50000">
+  <button class="primary" onclick="saveGoals()">Save goals</button>
+ </div>
+ <div class="card"><div class="row"><b>Emergency fund</b><b id="emergencyAmount">0</b></div><div class="bar"><span id="emergencyBar" style="width:0%"></span></div><p class="small muted">Aim first for one month of essential expenses, then build toward 3–6 months.</p></div>
+ <div class="card"><b>Suggested savings order</b><ol class="small muted"><li>Cover essential needs and high-priority debts.</li><li>Build a small emergency reserve.</li><li>Grow the reserve toward 3–6 months of essentials.</li><li>Save separately for business capital and long-term goals.</li></ol></div>
+</section>
+
+<section id="business" class="hidden">
+ <h2>Business tracker</h2>
+ <div class="card">
+  <label>Business name<input id="bizName" placeholder="Your business name"></label>
+  <label>Business type<input id="bizType" placeholder="Retail, services, agriculture..."></label>
+  <div class="grid2"><div><label>Starting capital</label><input id="bizCapital" type="number" placeholder="0"></div><div><label>Current stock / equipment value</label><input id="bizAssets" type="number" placeholder="0"></div></div>
+  <button class="primary" onclick="saveBusiness()">Save business details</button>
+ </div>
+ <div class="card"><b>Business performance</b><div class="row listitem"><span class="muted">Business income</span><b id="bizIncome">0</b></div><div class="row listitem"><span class="muted">Business expenses</span><b id="bizExpense">0</b></div><div class="row listitem"><span class="muted">Recorded net result</span><b id="bizProfit">0</b></div></div>
+ <p class="foot">Business revenue is not the same as profit. Record stock costs, transport, rent, wages and other operating costs before deciding what can be reinvested or withdrawn.</p>
+</section>
+
+<section id="assets" class="hidden">
+ <h2>Assets & personal profile</h2>
+ <div class="card">
+  <label>Asset name<input id="assetName" placeholder="Land, motorcycle, equipment..."></label>
+  <label>Estimated current value<input id="assetValue" type="number" min="0" placeholder="0"></label>
+  <button class="primary" onclick="addAsset()">Add asset</button>
+  <div id="assetList"></div>
+ </div>
+ <div class="card">
+  <label>Monthly salary (profile only)<input id="salary" type="number" min="0" placeholder="Enter monthly salary"></label>
+  <label>Daily bonus (profile only)<input id="dailyBonus" type="number" min="0" placeholder="Enter typical daily bonus"></label>
+  <label>Bank name (optional)<input id="bankName" placeholder="Bank name only"></label>
+  <button class="primary" onclick="saveProfile()">Save profile</button>
+ </div>
+</section>
+
+<section id="reports" class="hidden">
+ <h2>Financial reports</h2>
+ <div class="card"><div class="row"><span class="muted">Income</span><b id="rIncome">0</b></div><div class="row listitem"><span class="muted">Expenses</span><b id="rExpense">0</b></div><div class="row listitem"><span class="muted">Savings deposits</span><b id="rSaving">0</b></div><div class="row listitem"><span class="muted">Net cash flow</span><b id="rFlow">0</b></div></div>
+ <div class="card"><b>Backup your records</b><p class="small muted">Download a copy of your transactions and profile as a JSON backup. Keep it somewhere safe.</p><button class="secondary" onclick="backup()">Download backup</button> <button class="secondary" onclick="document.getElementById('restoreFile').click()">Restore backup</button><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restore(event)"></div>
+ <div class="card"><b>Export transactions</b><p class="small muted">Download a spreadsheet-friendly CSV file.</p><button class="secondary" onclick="exportCSV()">Export CSV</button></div>
+</section>
+
+<section id="settings" class="hidden">
+ <h2>Settings & data</h2>
+ <div class="card">
+  <label>Currency<select id="currency" onchange="setCurrency(this.value)"><option>SSP</option><option>USD</option></select></label>
+  <p class="small muted">Choose one currency for this first version. If you hold both SSP and USD, keep separate records until multi-currency support is added.</p>
+  <button class="secondary danger" onclick="clearData()">Delete all app data</button>
+ </div>
+ <p class="foot">Privacy note: this first version stores records in this browser on this device. It does not connect to your bank or upload information to a server. If browser data is cleared or the phone is lost, records may be lost. Make backups regularly. Do not enter PINs, passwords, OTPs or full bank account numbers.</p>
+</section>
+</main>
+<nav class="tabs">
+ <button class="active" data-tab="dashboard" onclick="show('dashboard')"><b>⌂</b>Home</button>
+ <button data-tab="transactions" onclick="show('transactions')"><b>＋</b>Records</button>
+ <button data-tab="savings" onclick="show('savings')"><b>♧</b>Savings</button>
+ <button data-tab="business" onclick="show('business')"><b>▣</b>Business</button>
+ <button data-tab="assets" onclick="show('assets')"><b>◇</b>Assets</button>
+ <button data-tab="reports" onclick="show('reports')"><b>▤</b>Reports</button>
+</nav>
+<script>
+const KEY='evfm_v1';
+let data={currency:'SSP',transactions:[],assets:[],target:0,monthlyGoal:0,business:{},profile:{}};
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x)data={...data,...x}}catch(e){}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function fmt(n){return (data.currency||'SSP')+' '+Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2})}
+function sum(type){return data.transactions.filter(t=>t.type===type).reduce((a,t)=>a+Number(t.amount),0)}
+function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='settings')document.getElementById('currency').value=data.currency}
+function newEntry(type){show('transactions');document.getElementById('type').value=type;document.getElementById('desc').focus()}
+function addTransaction(){let type=document.getElementById('type').value,desc=document.getElementById('desc').value.trim(),amount=Number(document.getElementById('amount').value),date=document.getElementById('date').value,category=document.getElementById('category').value;if(!desc||!amount||amount<=0||!date){alert('Please enter a description, a valid amount and a date.');return}data.transactions.unshift({id:Date.now(),type,desc,amount,date,category});document.getElementById('desc').value='';document.getElementById('amount').value='';persist();alert('Transaction saved on this device.')}
+function saveGoals(){data.target=Number(document.getElementById('target').value)||0;data.monthlyGoal=Number(document.getElementById('monthlyGoal').value)||0;persist();alert('Savings goals saved.')}
+function addAsset(){let name=document.getElementById('assetName').value.trim(),value=Number(document.getElementById('assetValue').value);if(!name||value<=0){alert('Enter an asset name and value.');return}data.assets.push({name,value});document.getElementById('assetName').value='';document.getElementById('assetValue').value='';persist()}
+function saveBusiness(){data.business={name:document.getElementById('bizName').value,type:document.getElementById('bizType').value,capital:Number(document.getElementById('bizCapital').value)||0,assets:Number(document.getElementById('bizAssets').value)||0};persist();alert('Business details saved.')}
+function saveProfile(){data.profile={salary:Number(document.getElementById('salary').value)||0,dailyBonus:Number(document.getElementById('dailyBonus').value)||0,bankName:document.getElementById('bankName').value};persist();alert('Profile saved.')}
+function setCurrency(v){data.currency=v;persist()}
+function render(){let inc=sum('income'),exp=sum('expense'),sav=sum('saving'),assetVal=data.assets.reduce((a,x)=>a+x.value,0),cash=inc-exp;document.getElementById('balance').textContent=fmt(cash);document.getElementById('incomeTotal').textContent=fmt(inc);document.getElementById('expenseTotal').textContent=fmt(exp);document.getElementById('savingTotal').textContent=fmt(sav);document.getElementById('netWorth').textContent=fmt(cash+sav+assetVal);
+ let recent=document.getElementById('recent');recent.innerHTML=data.transactions.slice(0,5).map(t=>`<div class="row listitem"><div><b>${esc(t.desc)}</b><div class="small muted">${esc(t.date)} · ${esc(t.category)}</div></div><b class="${t.type==='expense'?'negative':'positive'}">${t.type==='expense'?'-':'+'}${fmt(t.amount)}</b></div>`).join('')||'<div class="empty">No transactions yet. Add your first income or expense.</div>';
+ let pct=data.target?Math.min(100,Math.round(sav/data.target*100)):0;document.getElementById('fundPct').textContent=pct+'%';document.getElementById('fundBar').style.width=pct+'%';document.getElementById('fundText').textContent=data.target?fmt(sav)+' saved of '+fmt(data.target):'Set a target in Savings.';
+ document.getElementById('target').value=data.target||'';document.getElementById('monthlyGoal').value=data.monthlyGoal||'';document.getElementById('emergencyAmount').textContent=fmt(sav);document.getElementById('emergencyBar').style.width=pct+'%';
+ document.getElementById('allTransactions').innerHTML=data.transactions.map(t=>`<div class="row listitem"><div><b>${esc(t.desc)}</b><div class="small muted">${esc(t.date)} · ${esc(t.category)} · ${esc(t.type)}</div></div><div style="text-align:right"><b>${fmt(t.amount)}</b><button class="small danger" style="display:block;border:0;background:none;margin-left:auto" onclick="removeTx(${t.id})">Delete</button></div></div>`).join('')||'<div class="empty">No records yet.</div>';
+ document.getElementById('assetList').innerHTML=data.assets.map((a,i)=>`<div class="row listitem"><span>${esc(a.name)}</span><b>${fmt(a.value)}</b><button onclick="removeAsset(${i})" class="danger" style="border:0;background:none">×</button></div>`).join('');
+ document.getElementById('bizName').value=data.business.name||'';document.getElementById('bizType').value=data.business.type||'';document.getElementById('bizCapital').value=data.business.capital||'';document.getElementById('bizAssets').value=data.business.assets||'';document.getElementById('salary').value=data.profile.salary||'';document.getElementById('dailyBonus').value=data.profile.dailyBonus||'';document.getElementById('bankName').value=data.profile.bankName||'';
+ let bi=data.transactions.filter(t=>t.category==='Business income'&&t.type==='income').reduce((a,t)=>a+t.amount,0),be=data.transactions.filter(t=>t.category==='Business expense'&&t.type==='expense').reduce((a,t)=>a+t.amount,0);document.getElementById('bizIncome').textContent=fmt(bi);document.getElementById('bizExpense').textContent=fmt(be);document.getElementById('bizProfit').textContent=fmt(bi-be);
+ document.getElementById('rIncome').textContent=fmt(inc);document.getElementById('rExpense').textContent=fmt(exp);document.getElementById('rSaving').textContent=fmt(sav);document.getElementById('rFlow').textContent=fmt(inc-exp);
+}
+function removeTx(id){if(confirm('Delete this transaction?')){data.transactions=data.transactions.filter(t=>t.id!==id);persist()}}
+function removeAsset(i){if(confirm('Delete this asset?')){data.assets.splice(i,1);persist()}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function backup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ev-financial-manager-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.transactions||!x.assets)throw Error();data={...data,...x};persist();alert('Backup restored.')}catch(err){alert('That backup file is not valid.')}};r.readAsText(f)}
+function exportCSV(){let rows=[['Date','Type','Description','Category','Amount'],...data.transactions.map(t=>[t.date,t.type,t.desc,t.category,t.amount])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='ev-financial-transactions.csv';a.click();URL.revokeObjectURL(a.href)}
+function clearData(){if(confirm('This permanently deletes all records stored by this app on this browser. Download a backup first. Continue?')){localStorage.removeItem(KEY);data={currency:'SSP',transactions:[],assets:[],target:0,monthlyGoal:0,business:{},profile:{}};render();alert('App data cleared.')}}
+load();document.getElementById('date').value=new Date().toISOString().slice(0,10);render();
+</script>
+</body></html>
